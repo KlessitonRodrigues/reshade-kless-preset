@@ -28,7 +28,6 @@ This preset improves color, shadows, texture detail, and sharpness in supported 
 
 | Shader                                | Description                                                                            |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
-| **SmoothMotion** (`SmoothMotion.fx`)  | Improves smoothness on 30 FPS games via per-pixel motion blur and motion-adaptive frame merge. |
 | **Ambience** (`ambient_v3.fx`)        | Better shadows and vegetation color via ambient removal and contrast curves.           |
 | **Colorfull** (`Colourfulness_v3.fx`) | Better color palette via colourfulness and vibrance adjustments.                       |
 | **Unit Sharpen** (`qUINT_sharp.fx`)   | Better image clarity and texture details via depth-enhanced local contrast sharpening. |
