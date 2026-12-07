@@ -18,7 +18,7 @@ jobs:
       - name: Set release variables
         id: vars
         run: |
-          tag="v${GITHUB_RUN_NUMBER}"
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "zip_name=reshade-kless-preset-${tag}.zip" >> "$GITHUB_OUTPUT"
           git log -1 --pretty=format:"%s%n%n%b" > body.md
