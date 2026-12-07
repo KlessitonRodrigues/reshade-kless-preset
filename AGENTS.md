@@ -33,6 +33,7 @@
 - File convention: <parent_folder>.<file_name>.ts
 - New branchs should by default target updated main/master branch.
 - Commit changes using "feat/update/fix/refactor/remove: <short_description>"
+  - Avoid commits on main/master branch.
 - Use **gh cli** to create/update draft pull requests.
 
 ## Project Intructions
