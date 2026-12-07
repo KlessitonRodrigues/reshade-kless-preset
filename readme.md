@@ -32,6 +32,7 @@ This preset improves color, shadows, texture detail, and sharpness in supported 
 | **Colorfull** (`Colourfulness_v3.fx`) | Better color palette via colourfulness and vibrance adjustments.                       |
 | **Unit Sharpen** (`qUINT_sharp.fx`)   | Better image clarity and texture details via depth-enhanced local contrast sharpening. |
 | **Levels** (`light.fx`)               | Black/white point remap for contrast balance.                                          |
+| **Light Effects** (`light_effects.fx`) | God rays from the brightest light source (lens flare) plus a soft bloom glow.          |
 
 ## Performance HUD Addon
 

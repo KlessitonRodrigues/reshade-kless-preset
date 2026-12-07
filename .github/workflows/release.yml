@@ -18,16 +18,15 @@ jobs:
       - name: Set release variables
         id: vars
         run: |
-          tag="v${GITHUB_RUN_NUMBER}"
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "zip_name=reshade-kless-preset-${tag}.zip" >> "$GITHUB_OUTPUT"
           git log -1 --pretty=format:"%s%n%n%b" > body.md
 
       - name: Create ZIP archive
         run: |
-          zip -r "${{ steps.vars.outputs.zip_name }}" . \
-            -x ".git/*" \
-            -x ".github/*"
+          cd game_folder
+          zip -r "../${{ steps.vars.outputs.zip_name }}" .
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
