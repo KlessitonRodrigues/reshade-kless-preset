@@ -25,9 +25,8 @@ jobs:
 
       - name: Create ZIP archive
         run: |
-          zip -r "${{ steps.vars.outputs.zip_name }}" . \
-            -x ".git/*" \
-            -x ".github/*"
+          cd game_folder
+          zip -r "../${{ steps.vars.outputs.zip_name }}" .
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
