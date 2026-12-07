@@ -19,7 +19,8 @@
 - For simple tasks, implement immediately.
 - For complex tasks, create a short implementation plan.
 - Split tasks into small steps. Each file is a new step.
-- After finish all tasks, list changed files and ask to commit changes.
+- After finish all tasks, list changed files
+  - ask to commit changes and update PR description.
 
 ### Project
 
@@ -32,7 +33,7 @@
 - File convention: <parent_folder>.<file_name>.ts
 - New branchs should by default target updated main/master branch.
 - Commit changes using "feat/update/fix/refactor/remove: <short_description>"
-- After commit, suggest to push changes and use **gh cli** to create/update a draft pull request.
+- Use **gh cli** to create/update draft pull requests.
 
 ## Project Intructions
 
