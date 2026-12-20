@@ -4,9 +4,8 @@
 // A collection of cinematic colour grades in a single shader. Pick a look from
 // the "Effect" list and dial the overall "Strength" up or down.
 //
-// Instead of fixed "Vivid" looks, the global Light Intensity/Spread, Warm
-// Boost, Cold Boost and Color Limit sliders tune brightness and colour on top
-// of any grade.
+// Instead of fixed "Vivid" looks, the global Light Intensity/Spread, Color
+// Boost and Color Limit sliders tune brightness and colour on top of any grade.
 
 #include "ReShade.fxh"
 
@@ -81,10 +80,10 @@ uniform float ShadowProtection <
 
 uniform float LightIntensity <
     ui_type = "slider";
-    ui_min = -1.0; ui_max = 1.0;
+    ui_min = 0.0; ui_max = 1.0;
     ui_step = 0.01;
     ui_label = "Light Intensity";
-    ui_tooltip = "Brightens or darkens the affected light range. Positive values lift it, negative values pull it down.";
+    ui_tooltip = "Brightens the affected light range.";
 > = 0.0;
 
 uniform float LightSpread <
@@ -95,20 +94,12 @@ uniform float LightSpread <
     ui_tooltip = "How far the light adjustment reaches. 0.0 = only the brightest highlights, 1.0 = extends down into the shadows.";
 > = 0.5;
 
-uniform float WarmBoost <
+uniform float ColorBoost <
     ui_type = "slider";
     ui_min = 0.0; ui_max = 1.0;
     ui_step = 0.01;
-    ui_label = "Warm Color Boost";
-    ui_tooltip = "Boosts the intensity of warm colours (reds, oranges, yellows).";
-> = 0.0;
-
-uniform float ColdBoost <
-    ui_type = "slider";
-    ui_min = 0.0; ui_max = 1.0;
-    ui_step = 0.01;
-    ui_label = "Cold Color Boost";
-    ui_tooltip = "Boosts the intensity of cold colours (blues, cyans).";
+    ui_label = "Color Boost";
+    ui_tooltip = "Boosts the intensity of all colours.";
 > = 0.0;
 
 uniform float ColorLimit <
@@ -168,16 +159,11 @@ float3 ApplyLight(float3 c, float intensity, float spread)
     return c;
 }
 
-// Boost warm (reds/yellows) and cold (blues/cyans) colours independently.
-float3 ApplyColorBoost(float3 c, float warmBoost, float coldBoost)
+// Boost the chroma of all colours equally.
+float3 ApplyColorBoost(float3 c, float amount)
 {
     float l = Luma709(c);
-    float3 chroma = c - l;
-    float warmth = chroma.r - chroma.b;
-    float warmMask = saturate(warmth * 2.0);
-    float coldMask = saturate(-warmth * 2.0);
-    chroma *= 1.0 + warmBoost * warmMask + coldBoost * coldMask;
-    return l + chroma;
+    return l + (c - l) * (1.0 + amount);
 }
 
 // Softly compress chroma above a threshold so colours never blow out.
@@ -410,7 +396,7 @@ float3 CinematicFiltersPass(float4 vpos : SV_Position, float2 texcoord : TEXCOOR
 
     float3 result = saturate(lerp(original, filtered, Strength * protection));
     result = ApplyLight(result, LightIntensity, LightSpread);
-    result = ApplyColorBoost(result, WarmBoost, ColdBoost);
+    result = ApplyColorBoost(result, ColorBoost);
     result = ApplyColorLimit(result, ColorLimit);
     return saturate(result);
 }
