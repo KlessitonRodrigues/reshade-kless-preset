@@ -247,7 +247,7 @@ float3 GatherRayLight(float2 uv, float centerDepth)
         if (relativeCloser > RayThickness)
             break;
 
-        float3 sampleColor = tex2D(ReShade::BackBuffer, sampleUV).rgb;
+        float3 sampleColor = tex2Dlod(ReShade::BackBuffer, float4(sampleUV, 0.0, 0.0)).rgb;
         float luma = dot(sampleColor, LUMA_709);
         float emit = smoothstep(RayThreshold, RayThreshold + 0.25, luma);
 
