@@ -4,8 +4,9 @@
 // A collection of cinematic colour grades in a single shader. Pick a look from
 // the "Effect" list and dial the overall "Strength" up or down.
 //
-// Instead of fixed "Vivid" looks, the global Light, Warm Boost, Cold Boost and
-// Color Limit sliders let you tune brightness and colour on top of any grade.
+// Instead of fixed "Vivid" looks, the global Light Intensity/Spread, Warm
+// Boost, Cold Boost and Color Limit sliders tune brightness and colour on top
+// of any grade.
 
 #include "ReShade.fxh"
 
@@ -78,13 +79,21 @@ uniform float ShadowProtection <
     ui_tooltip = "Reduces the effect on dark pixels. 0.0 = apply to everything, 1.0 = leave shadows untouched.";
 > = 1.5;
 
-uniform float Light <
+uniform float LightIntensity <
     ui_type = "slider";
     ui_min = -1.0; ui_max = 1.0;
     ui_step = 0.01;
-    ui_label = "Light";
-    ui_tooltip = "Brightens or darkens the highlights. Positive values lift bright areas, negative values pull them down.";
+    ui_label = "Light Intensity";
+    ui_tooltip = "Brightens or darkens the affected light range. Positive values lift it, negative values pull it down.";
 > = 0.0;
+
+uniform float LightSpread <
+    ui_type = "slider";
+    ui_min = 0.0; ui_max = 1.0;
+    ui_step = 0.01;
+    ui_label = "Light Spread";
+    ui_tooltip = "How far the light adjustment reaches. 0.0 = only the brightest highlights, 1.0 = extends down into the shadows.";
+> = 0.5;
 
 uniform float WarmBoost <
     ui_type = "slider";
@@ -148,13 +157,14 @@ float3 Fade(float3 c, float amount)
     return c * (1.0 - amount) + amount * 0.5;
 }
 
-// Brighten/darken the highlights.
-float3 ApplyLight(float3 c, float light)
+// Brighten/darken a luminance range. Spread widens how far down it reaches.
+float3 ApplyLight(float3 c, float intensity, float spread)
 {
     float l = Luma709(c);
-    float highlightMask = smoothstep(0.5, 1.0, l);
+    float start = lerp(0.9, 0.0, saturate(spread));
+    float mask = smoothstep(start, 1.0, l);
 
-    c *= 1.0 + light * 0.50 * highlightMask;
+    c *= 1.0 + intensity * 0.50 * mask;
     return c;
 }
 
@@ -399,7 +409,7 @@ float3 CinematicFiltersPass(float4 vpos : SV_Position, float2 texcoord : TEXCOOR
     float protection = saturate(lerp(1.0 - ShadowProtection, 1.0, dark));
 
     float3 result = saturate(lerp(original, filtered, Strength * protection));
-    result = ApplyLight(result, Light);
+    result = ApplyLight(result, LightIntensity, LightSpread);
     result = ApplyColorBoost(result, WarmBoost, ColdBoost);
     result = ApplyColorLimit(result, ColorLimit);
     return saturate(result);
