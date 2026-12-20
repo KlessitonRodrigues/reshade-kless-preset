@@ -65,7 +65,7 @@ namespace DH_Ambient_Remove_V3 {
         ui_tooltip = "Extra removal strength on sand color areas.\n1.0 = same as global, 0.0 = no removal on sand, >1.0 = stronger removal.";
         ui_min = 0; ui_max = 3.0;
         ui_step = 0.001;
-    > = 0.7;
+    > = 0.9;
 
 /// REALISM
     uniform float fContrast <
@@ -84,16 +84,16 @@ namespace DH_Ambient_Remove_V3 {
         ui_tooltip = "Boosts the intensity of all colours.";
         ui_min = 0.0; ui_max = 1.0;
         ui_step = 0.01;
-    > = 0.0;
+    > = 0.35;
 
     uniform float fColorLimit <
         ui_type = "slider";
         ui_category = "Color";
         ui_label = "Color limit";
         ui_tooltip = "Softly caps oversaturated colours. 0.0 = off, 1.0 = strongest limit. Lower values keep more colour intensity.";
-        ui_min = 0.0; ui_max = 1.0;
+        ui_min = 0.0; ui_max = 3.0;
         ui_step = 0.01;
-    > = 0.5;
+    > = 1.0;
 
 // FUNCTIONS ////////////////////////////////////////////////////////////////////////
 

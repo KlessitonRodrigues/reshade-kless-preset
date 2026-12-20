@@ -34,7 +34,7 @@ uniform float LightIntensity <
 	ui_step = 0.01;
 	ui_label = "Light Intensity";
 	ui_tooltip = "Brightens the affected light range.";
-> = 0.0;
+> = 0.5;
 
 uniform float LightSpread <
 	ui_type = "slider";
