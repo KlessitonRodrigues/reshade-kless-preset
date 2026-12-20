@@ -1,0 +1,19 @@
+ReShade Kless Preset - Installation
+===================================
+
+1. Copy ALL files and folders from this folder into the folder containing
+   your game executable:
+   - dxgi.dll
+   - ReShade.ini
+   - ReShadePreset.ini
+   - reshade-shaders\  (Shaders, Textures, Addons)
+
+2. Launch the game. ReShade loads automatically and uses ReShadePreset.ini.
+
+3. Press Home (default key) to open the ReShade menu and tweak effects.
+
+Notes:
+- dxgi.dll is a ReShade proxy for DirectX 9/10/11/12 games.
+  If your game uses Vulkan or OpenGL, install ReShade from https://reshade.me
+  and copy only ReShadePreset.ini, ReShade.ini and reshade-shaders\.
+- Remove dxgi.dll before cleaning up if you want to uninstall ReShade.

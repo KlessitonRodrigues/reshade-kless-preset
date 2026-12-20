@@ -65,7 +65,7 @@ namespace DH_Ambient_Remove_V3 {
         ui_tooltip = "Extra removal strength on sand color areas.\n1.0 = same as global, 0.0 = no removal on sand, >1.0 = stronger removal.";
         ui_min = 0; ui_max = 3.0;
         ui_step = 0.001;
-    > = 0.7;
+    > = 0.9;
 
 /// REALISM
     uniform float fContrast <
@@ -76,7 +76,56 @@ namespace DH_Ambient_Remove_V3 {
         ui_step = 0.001;
     > = 0.5;
 
+/// COLOR
+    uniform float fColorBoost <
+        ui_type = "slider";
+        ui_category = "Color";
+        ui_label = "Color boost";
+        ui_tooltip = "Boosts the intensity of all colours.";
+        ui_min = 0.0; ui_max = 1.0;
+        ui_step = 0.01;
+    > = 0.35;
+
+    uniform float fColorLimit <
+        ui_type = "slider";
+        ui_category = "Color";
+        ui_label = "Color limit";
+        ui_tooltip = "Softly caps oversaturated colours. 0.0 = off, 1.0 = default limit, up to 3.0 = tighter limit. Works on values above 1.0 too.";
+        ui_min = 0.0; ui_max = 3.0;
+        ui_step = 0.01;
+    > = 1.0;
+
 // FUNCTIONS ////////////////////////////////////////////////////////////////////////
+
+    float3 applyColorBoost(float3 color, float amount) {
+        float lum = dot(color, float3(0.2126, 0.7152, 0.0722));
+        return lum + (color - lum) * (1.0 + amount);
+    }
+
+    // Softly compress chroma above a threshold so colours never blow out.
+    // `amount` accepts values above 1.0 for an even tighter cap, and colours
+    // above 1.0 (HDR) are limited relative to their peak instead of being clipped.
+    float3 applyColorLimit(float3 color, float amount) {
+        if (amount <= 0.0)
+            return color;
+
+        float peak = max(maxOf3(color), 1.0);
+        float3 c = color / peak;
+
+        float lum = dot(c, float3(0.2126, 0.7152, 0.0722));
+        float3 chroma = c - lum;
+        float len = length(chroma);
+        // 1.0 = 0.35 (original cap), higher amounts keep shrinking it down to 0.05.
+        float limit = max(0.85 - 0.5 * amount, 0.05);
+
+        if (len > limit) {
+            float x = (len - limit) / max(1.0 - limit, 1e-4);
+            float newLen = limit + (1.0 - limit) * (x / (1.0 + x));
+            chroma *= newLen / max(len, 1e-4);
+        }
+
+        return (lum + chroma) * peak;
+    }
 
     float3 applyContrast(float3 color) {
         float3 curved = color*color*(3.0-2.0*color);
@@ -144,6 +193,8 @@ namespace DH_Ambient_Remove_V3 {
     void PS_Filter(in float4 position : SV_Position, in float2 coords : TEXCOORD, out float4 outColor : SV_Target) {
         float4 color = getColor(coords);
         color.rgb = applyContrast(filterAmbiantLight(color.rgb));
+        color.rgb = applyColorBoost(color.rgb, fColorBoost);
+        color.rgb = applyColorLimit(color.rgb, fColorLimit);
         outColor = color;
     }
 
