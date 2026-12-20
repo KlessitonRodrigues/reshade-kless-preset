@@ -14,14 +14,14 @@ uniform int BlackPoint <
 	ui_min = 0; ui_max = 255;
 	ui_label = "Black Point";
 	ui_tooltip = "The black point is the new black - literally. Everything darker than this will become completely black.";
-> = 16;
+> = 0;
 
 uniform int WhitePoint <
 	ui_type = "slider";
 	ui_min = 0; ui_max = 255;
 	ui_label = "White Point";
 	ui_tooltip = "The new white point. Everything brighter than this becomes completely white";
-> = 235;
+> = 255;
 
 uniform bool HighlightClipping <
 	ui_label = "Highlight clipping pixels";
