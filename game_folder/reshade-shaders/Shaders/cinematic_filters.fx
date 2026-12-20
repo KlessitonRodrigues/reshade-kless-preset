@@ -4,8 +4,8 @@
 // A collection of cinematic colour grades in a single shader. Pick a look from
 // the "Effect" list and dial the overall "Strength" up or down.
 //
-// Instead of fixed "Vivid" looks, the global Light, Dark, Warm/Cold and Color
-// Limit sliders let you tune brightness and colour on top of any grade.
+// Instead of fixed "Vivid" looks, the global Light, Warm Boost, Cold Boost and
+// Color Limit sliders let you tune brightness and colour on top of any grade.
 
 #include "ReShade.fxh"
 
@@ -86,20 +86,20 @@ uniform float Light <
     ui_tooltip = "Brightens or darkens the highlights. Positive values lift bright areas, negative values pull them down.";
 > = 0.0;
 
-uniform float Dark <
+uniform float WarmBoost <
     ui_type = "slider";
-    ui_min = -1.0; ui_max = 1.0;
+    ui_min = 0.0; ui_max = 1.0;
     ui_step = 0.01;
-    ui_label = "Dark";
-    ui_tooltip = "Lifts or crushes the shadows. Positive values open up dark areas, negative values deepen them.";
+    ui_label = "Warm Color Boost";
+    ui_tooltip = "Boosts the intensity of warm colours (reds, oranges, yellows).";
 > = 0.0;
 
-uniform float WarmCold <
+uniform float ColdBoost <
     ui_type = "slider";
-    ui_min = -1.0; ui_max = 1.0;
+    ui_min = 0.0; ui_max = 1.0;
     ui_step = 0.01;
-    ui_label = "Warm / Cold";
-    ui_tooltip = "Shifts the colour temperature. Positive values warm the image, negative values cool it.";
+    ui_label = "Cold Color Boost";
+    ui_tooltip = "Boosts the intensity of cold colours (blues, cyans).";
 > = 0.0;
 
 uniform float ColorLimit <
@@ -148,22 +148,26 @@ float3 Fade(float3 c, float amount)
     return c * (1.0 - amount) + amount * 0.5;
 }
 
-// Brighten/darken highlights and lift/crush shadows independently.
-float3 ApplyLightDark(float3 c, float light, float dark)
+// Brighten/darken the highlights.
+float3 ApplyLight(float3 c, float light)
 {
     float l = Luma709(c);
-    float shadowMask = 1.0 - smoothstep(0.0, 0.5, l);
     float highlightMask = smoothstep(0.5, 1.0, l);
 
-    c += dark * 0.20 * shadowMask;
     c *= 1.0 + light * 0.50 * highlightMask;
     return c;
 }
 
-// Positive values warm the image, negative values cool it.
-float3 ApplyWarmCold(float3 c, float amount)
+// Boost warm (reds/yellows) and cold (blues/cyans) colours independently.
+float3 ApplyColorBoost(float3 c, float warmBoost, float coldBoost)
 {
-    return c * float3(1.0 + amount * 0.15, 1.0, 1.0 - amount * 0.15);
+    float l = Luma709(c);
+    float3 chroma = c - l;
+    float warmth = chroma.r - chroma.b;
+    float warmMask = saturate(warmth * 2.0);
+    float coldMask = saturate(-warmth * 2.0);
+    chroma *= 1.0 + warmBoost * warmMask + coldBoost * coldMask;
+    return l + chroma;
 }
 
 // Softly compress chroma above a threshold so colours never blow out.
@@ -395,8 +399,8 @@ float3 CinematicFiltersPass(float4 vpos : SV_Position, float2 texcoord : TEXCOOR
     float protection = saturate(lerp(1.0 - ShadowProtection, 1.0, dark));
 
     float3 result = saturate(lerp(original, filtered, Strength * protection));
-    result = ApplyLightDark(result, Light, Dark);
-    result = ApplyWarmCold(result, WarmCold);
+    result = ApplyLight(result, Light);
+    result = ApplyColorBoost(result, WarmBoost, ColdBoost);
     result = ApplyColorLimit(result, ColorLimit);
     return saturate(result);
 }
