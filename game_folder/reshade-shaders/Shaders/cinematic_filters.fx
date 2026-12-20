@@ -4,8 +4,8 @@
 // A collection of cinematic colour grades in a single shader. Pick a look from
 // the "Effect" list and dial the overall "Strength" up or down.
 //
-// The default look, Vivid Soft, is a gentle saturation boost with lifted blacks
-// shown in cinematic_filters.png.
+// Instead of fixed "Vivid" looks, the global Light, Dark, Warm/Cold and Color
+// Limit sliders let you tune brightness and colour on top of any grade.
 
 #include "ReShade.fxh"
 
@@ -18,6 +18,7 @@ static const float3 LUMA_709 = float3(0.2126, 0.7152, 0.0722);
 uniform int Effect <
     ui_type = "combo";
     ui_items =
+        "Neutral\0"
         "70s Amber\0"
         "70s Film\0"
         "70s Polaroid\0"
@@ -36,7 +37,6 @@ uniform int Effect <
         "Golden Hour\0"
         "Grayscale\0"
         "Horror\0"
-        "Hyper Vivid\0"
         "Kodak Warm\0"
         "Lomo\0"
         "Matrix Green\0"
@@ -56,21 +56,11 @@ uniform int Effect <
         "Vintage Fade\0"
         "Vintage Faded Blue\0"
         "Vintage Green\0"
-        "Vivid\0"
-        "Vivid Cool\0"
-        "Vivid Film\0"
-        "Vivid Nature\0"
-        "Vivid Pop\0"
-        "Vivid Punch\0"
-        "Vivid Soft\0"
-        "Vivid Sunset\0"
-        "Vivid Teal\0"
-        "Vivid Warm\0"
         "Warm Sunset\0"
         "Western\0";
     ui_label = "Effect";
-    ui_tooltip = "Select a cinematic colour grade.";
-> = 44;
+    ui_tooltip = "Select a cinematic colour grade. Neutral leaves the image untouched so the sliders below do all the work.";
+> = 0;
 
 uniform float Strength <
     ui_type = "slider";
@@ -87,6 +77,38 @@ uniform float ShadowProtection <
     ui_label = "Shadow Protection";
     ui_tooltip = "Reduces the effect on dark pixels. 0.0 = apply to everything, 1.0 = leave shadows untouched.";
 > = 1.5;
+
+uniform float Light <
+    ui_type = "slider";
+    ui_min = -1.0; ui_max = 1.0;
+    ui_step = 0.01;
+    ui_label = "Light";
+    ui_tooltip = "Brightens or darkens the highlights. Positive values lift bright areas, negative values pull them down.";
+> = 0.0;
+
+uniform float Dark <
+    ui_type = "slider";
+    ui_min = -1.0; ui_max = 1.0;
+    ui_step = 0.01;
+    ui_label = "Dark";
+    ui_tooltip = "Lifts or crushes the shadows. Positive values open up dark areas, negative values deepen them.";
+> = 0.0;
+
+uniform float WarmCold <
+    ui_type = "slider";
+    ui_min = -1.0; ui_max = 1.0;
+    ui_step = 0.01;
+    ui_label = "Warm / Cold";
+    ui_tooltip = "Shifts the colour temperature. Positive values warm the image, negative values cool it.";
+> = 0.0;
+
+uniform float ColorLimit <
+    ui_type = "slider";
+    ui_min = 0.0; ui_max = 1.0;
+    ui_step = 0.01;
+    ui_label = "Color Limit";
+    ui_tooltip = "Softly caps oversaturated colours. 0.0 = off, 1.0 = strongest limit. Lower values keep more colour intensity.";
+> = 0.5;
 
 // ============================================================================
 // HELPERS
@@ -126,6 +148,46 @@ float3 Fade(float3 c, float amount)
     return c * (1.0 - amount) + amount * 0.5;
 }
 
+// Brighten/darken highlights and lift/crush shadows independently.
+float3 ApplyLightDark(float3 c, float light, float dark)
+{
+    float l = Luma709(c);
+    float shadowMask = 1.0 - smoothstep(0.0, 0.5, l);
+    float highlightMask = smoothstep(0.5, 1.0, l);
+
+    c += dark * 0.20 * shadowMask;
+    c *= 1.0 + light * 0.50 * highlightMask;
+    return c;
+}
+
+// Positive values warm the image, negative values cool it.
+float3 ApplyWarmCold(float3 c, float amount)
+{
+    return c * float3(1.0 + amount * 0.15, 1.0, 1.0 - amount * 0.15);
+}
+
+// Softly compress chroma above a threshold so colours never blow out.
+float3 ApplyColorLimit(float3 c, float amount)
+{
+    float strength = saturate(amount);
+    if (strength <= 0.0)
+        return c;
+
+    float l = Luma709(c);
+    float3 chroma = c - l;
+    float len = length(chroma);
+    float limit = lerp(0.85, 0.35, strength);
+
+    if (len > limit)
+    {
+        float x = (len - limit) / max(1.0 - limit, 1e-4);
+        float newLen = limit + (1.0 - limit) * (x / (1.0 + x));
+        chroma *= newLen / max(len, 1e-4);
+    }
+
+    return l + chroma;
+}
+
 // Shared pipeline for the majority of the looks.
 float3 FilmTone(float3 c,
                 float saturation,
@@ -162,80 +224,79 @@ float3 SepiaLook(float3 c)
 
 float3 ApplyCinematicFilter(float3 c, int e)
 {
-    if (e == 0) // 70s Amber
+    if (e == 0) // Neutral
+        return c;
+
+    if (e == 1) // 70s Amber
         return FilmTone(c, 0.88, 0.98, float3(1.14, 0.98, 0.78),
                         float3(0.030, 0.020, -0.010), float3(0.070, 0.040, -0.040), 0.080);
 
-    if (e == 1) // 70s Film
+    if (e == 2) // 70s Film
         return FilmTone(c, 0.85, 0.95, float3(1.10, 1.00, 0.85),
                         float3(0.020, 0.020, -0.010), float3(0.050, 0.030, -0.030), 0.080);
 
-    if (e == 2) // 70s Polaroid
+    if (e == 3) // 70s Polaroid
         return FilmTone(c, 0.92, 0.90, float3(1.08, 1.01, 0.92),
                         float3(0.025, 0.020, 0.010), float3(0.050, 0.035, -0.010), 0.100);
 
-    if (e == 3) // 80s Neon
+    if (e == 4) // 80s Neon
         return FilmTone(c, 1.20, 1.05, float3(1.04, 0.96, 1.06),
                         float3(0.050, -0.040, 0.070), float3(-0.040, 0.040, 0.060), 0.040);
 
-    if (e == 4) // Bleach Bypass
+    if (e == 5) // Bleach Bypass
         return FilmTone(c, 0.35, 1.35, float3(0.98, 1.00, 1.03),
                         float3(-0.010, 0.000, 0.010), float3(0.020, 0.010, -0.010), 0.020);
 
-    if (e == 5) // Blockbuster
+    if (e == 6) // Blockbuster
         return FilmTone(c, 1.05, 1.15, float3(1.05, 1.00, 0.97),
                         float3(-0.050, -0.010, 0.060), float3(0.070, 0.020, -0.040), 0.040);
 
-    if (e == 6) // Cold Blue
+    if (e == 7) // Cold Blue
         return FilmTone(c, 0.85, 1.05, float3(0.90, 1.00, 1.12),
                         float3(-0.030, 0.000, 0.040), float3(-0.010, 0.010, 0.020), 0.030);
 
-    if (e == 7) // Cross Process
+    if (e == 8) // Cross Process
         return FilmTone(c, 1.10, 1.15, float3(1.00, 1.00, 1.00),
                         float3(-0.030, 0.040, 0.000), float3(0.050, 0.040, -0.050), 0.020);
 
-    if (e == 8) // Cyberpunk
+    if (e == 9) // Cyberpunk
         return FilmTone(c, 1.15, 1.10, float3(1.02, 0.98, 1.04),
                         float3(0.030, -0.030, 0.060), float3(-0.030, 0.030, 0.050), 0.030);
 
-    if (e == 9) // Dreamy
+    if (e == 10) // Dreamy
         return FilmTone(c, 0.85, 0.82, float3(1.04, 1.00, 1.01),
                         float3(0.010, 0.010, 0.020), float3(0.030, 0.020, 0.010), 0.120);
 
-    if (e == 10) // Filmcore
+    if (e == 11) // Filmcore
         return FilmTone(c, 0.85, 0.95, float3(1.04, 1.00, 0.93),
                         float3(-0.015, 0.020, 0.015), float3(0.050, 0.020, -0.030), 0.045);
 
-    if (e == 11) // Filmcore Cool
+    if (e == 12) // Filmcore Cool
         return FilmTone(c, 0.85, 0.97, float3(0.98, 1.00, 1.02),
                         float3(-0.020, 0.020, 0.030), float3(0.030, 0.020, -0.005), 0.050);
 
-    if (e == 12) // Filmcore Pastel
+    if (e == 13) // Filmcore Pastel
         return FilmTone(c, 0.80, 0.88, float3(1.06, 1.00, 0.95),
                         float3(0.000, 0.020, 0.025), float3(0.045, 0.025, -0.015), 0.120);
 
-    if (e == 13) // Filmcore Warm
+    if (e == 14) // Filmcore Warm
         return FilmTone(c, 0.85, 0.95, float3(1.08, 1.00, 0.90),
                         float3(0.005, 0.020, 0.005), float3(0.060, 0.030, -0.025), 0.045);
 
-    if (e == 14) // Fuji Cool
+    if (e == 15) // Fuji Cool
         return FilmTone(c, 1.00, 1.02, float3(0.96, 1.00, 1.06),
                         float3(-0.020, 0.010, 0.020), float3(-0.010, 0.020, 0.010), 0.030);
 
-    if (e == 15) // Golden Hour
+    if (e == 16) // Golden Hour
         return FilmTone(c, 1.10, 1.02, float3(1.12, 1.02, 0.85),
                         float3(0.010, 0.010, -0.010), float3(0.060, 0.030, -0.030), 0.020);
 
-    if (e == 16) // Grayscale
+    if (e == 17) // Grayscale
         return Monochrome(c, 1.05, float3(1.0, 1.0, 1.0));
 
-    if (e == 17) // Horror
+    if (e == 18) // Horror
         return FilmTone(c, 0.55, 1.15, float3(0.92, 1.05, 0.90),
                         float3(-0.020, 0.025, -0.010), float3(0.000, 0.030, -0.020), 0.040);
-
-    if (e == 18) // Hyper Vivid
-        return FilmTone(c, 1.70, 1.20, float3(1.00, 1.00, 1.00),
-                        float3(0.000, 0.000, 0.000), float3(0.000, 0.000, 0.000), 0.000);
 
     if (e == 19) // Kodak Warm
         return FilmTone(c, 1.05, 1.05, float3(1.08, 1.00, 0.88),
@@ -310,51 +371,11 @@ float3 ApplyCinematicFilter(float3 c, int e)
         return FilmTone(c, 0.70, 0.92, float3(0.96, 1.04, 0.90),
                         float3(-0.010, 0.025, 0.000), float3(0.020, 0.035, -0.015), 0.090);
 
-    if (e == 38) // Vivid
-        return FilmTone(c, 1.35, 1.10, float3(1.00, 1.00, 1.00),
-                        float3(0.000, 0.000, 0.000), float3(0.000, 0.000, 0.000), 0.000);
-
-    if (e == 39) // Vivid Cool
-        return FilmTone(c, 1.35, 1.10, float3(0.94, 1.00, 1.08),
-                        float3(-0.020, 0.000, 0.030), float3(-0.010, 0.020, 0.020), 0.000);
-
-    if (e == 40) // Vivid Film
-        return FilmTone(c, 1.30, 1.05, float3(1.03, 1.00, 0.96),
-                        float3(-0.010, 0.010, 0.010), float3(0.020, 0.010, -0.010), 0.040);
-
-    if (e == 41) // Vivid Nature
-        return FilmTone(c, 1.40, 1.08, float3(0.98, 1.03, 0.96),
-                        float3(-0.010, 0.020, 0.000), float3(0.020, 0.030, -0.010), 0.000);
-
-    if (e == 42) // Vivid Pop
-        return FilmTone(c, 1.55, 1.18, float3(1.02, 1.00, 1.02),
-                        float3(0.010, -0.010, 0.020), float3(-0.010, 0.010, 0.030), 0.000);
-
-    if (e == 43) // Vivid Punch
-        return FilmTone(c, 1.50, 1.25, float3(1.00, 1.00, 1.00),
-                        float3(0.000, 0.000, 0.000), float3(0.000, 0.000, 0.000), 0.000);
-
-    if (e == 44) // Vivid Soft
-        return FilmTone(c, 1.25, 0.95, float3(1.02, 1.01, 1.00),
-                        float3(0.000, 0.000, 0.000), float3(0.000, 0.000, 0.000), 0.060);
-
-    if (e == 45) // Vivid Sunset
-        return FilmTone(c, 1.35, 1.08, float3(1.12, 0.99, 0.85),
-                        float3(0.010, 0.000, 0.010), float3(0.050, 0.020, -0.030), 0.020);
-
-    if (e == 46) // Vivid Teal
-        return FilmTone(c, 1.35, 1.12, float3(0.98, 1.00, 1.02),
-                        float3(-0.030, 0.010, 0.040), float3(0.020, 0.020, -0.010), 0.020);
-
-    if (e == 47) // Vivid Warm
-        return FilmTone(c, 1.35, 1.10, float3(1.06, 1.00, 0.92),
-                        float3(0.010, 0.010, 0.000), float3(0.040, 0.020, -0.030), 0.000);
-
-    if (e == 48) // Warm Sunset
+    if (e == 38) // Warm Sunset
         return FilmTone(c, 1.08, 1.05, float3(1.14, 0.98, 0.86),
                         float3(0.010, 0.000, 0.010), float3(0.060, 0.010, -0.020), 0.040);
 
-    if (e == 49) // Western
+    if (e == 39) // Western
         return FilmTone(c, 0.55, 1.05, float3(1.08, 1.00, 0.85),
                         float3(0.020, 0.010, -0.010), float3(0.040, 0.020, -0.020), 0.050);
 
@@ -372,7 +393,12 @@ float3 CinematicFiltersPass(float4 vpos : SV_Position, float2 texcoord : TEXCOOR
 
     float dark = smoothstep(0.0, 0.30, Luma709(original));
     float protection = saturate(lerp(1.0 - ShadowProtection, 1.0, dark));
-    return saturate(lerp(original, filtered, Strength * protection));
+
+    float3 result = saturate(lerp(original, filtered, Strength * protection));
+    result = ApplyLightDark(result, Light, Dark);
+    result = ApplyWarmCold(result, WarmCold);
+    result = ApplyColorLimit(result, ColorLimit);
+    return saturate(result);
 }
 
 technique CinematicFilters <
@@ -380,7 +406,7 @@ technique CinematicFilters <
     ui_tooltip =
         "_____________ Cinematic Filters _____________\n"
         "\n"
-        "        50 cinematic colour grades\n"
+        "        40 cinematic colour grades + sliders\n"
         "\n"
         "_____________________________________________";
 >
