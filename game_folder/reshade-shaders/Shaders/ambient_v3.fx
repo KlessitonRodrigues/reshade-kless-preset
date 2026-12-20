@@ -76,7 +76,51 @@ namespace DH_Ambient_Remove_V3 {
         ui_step = 0.001;
     > = 0.5;
 
+/// COLOR
+    uniform float fColorBoost <
+        ui_type = "slider";
+        ui_category = "Color";
+        ui_label = "Color boost";
+        ui_tooltip = "Boosts the intensity of all colours.";
+        ui_min = 0.0; ui_max = 1.0;
+        ui_step = 0.01;
+    > = 0.0;
+
+    uniform float fColorLimit <
+        ui_type = "slider";
+        ui_category = "Color";
+        ui_label = "Color limit";
+        ui_tooltip = "Softly caps oversaturated colours. 0.0 = off, 1.0 = strongest limit. Lower values keep more colour intensity.";
+        ui_min = 0.0; ui_max = 1.0;
+        ui_step = 0.01;
+    > = 0.5;
+
 // FUNCTIONS ////////////////////////////////////////////////////////////////////////
+
+    float3 applyColorBoost(float3 color, float amount) {
+        float lum = dot(color, float3(0.2126, 0.7152, 0.0722));
+        return lum + (color - lum) * (1.0 + amount);
+    }
+
+    // Softly compress chroma above a threshold so colours never blow out.
+    float3 applyColorLimit(float3 color, float amount) {
+        float strength = saturate(amount);
+        if (strength <= 0.0)
+            return color;
+
+        float lum = dot(color, float3(0.2126, 0.7152, 0.0722));
+        float3 chroma = color - lum;
+        float len = length(chroma);
+        float limit = lerp(0.85, 0.35, strength);
+
+        if (len > limit) {
+            float x = (len - limit) / max(1.0 - limit, 1e-4);
+            float newLen = limit + (1.0 - limit) * (x / (1.0 + x));
+            chroma *= newLen / max(len, 1e-4);
+        }
+
+        return lum + chroma;
+    }
 
     float3 applyContrast(float3 color) {
         float3 curved = color*color*(3.0-2.0*color);
@@ -144,6 +188,8 @@ namespace DH_Ambient_Remove_V3 {
     void PS_Filter(in float4 position : SV_Position, in float2 coords : TEXCOORD, out float4 outColor : SV_Target) {
         float4 color = getColor(coords);
         color.rgb = applyContrast(filterAmbiantLight(color.rgb));
+        color.rgb = applyColorBoost(color.rgb, fColorBoost);
+        color.rgb = saturate(applyColorLimit(color.rgb, fColorLimit));
         outColor = color;
     }
 

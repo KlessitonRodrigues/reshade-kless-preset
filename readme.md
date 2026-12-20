@@ -28,10 +28,10 @@ This preset improves color, shadows, texture detail, and sharpness in supported 
 
 | Shader                                | Description                                                                            |
 | ------------------------------------- | -------------------------------------------------------------------------------------- |
-| **Ambience** (`ambient_v3.fx`)        | Better shadows and vegetation color via ambient removal and contrast curves.           |
+| **Ambience** (`ambient_v3.fx`)        | Better shadows and vegetation color via ambient removal, contrast curves, color boost and color limit. |
 | **Colorfull** (`Colourfulness_v3.fx`) | Better color palette via colourfulness and vibrance adjustments.                       |
 | **Unit Sharpen** (`qUINT_sharp.fx`)   | Better image clarity and texture details via depth-enhanced local contrast sharpening. |
-| **Levels** (`light.fx`)               | Black/white point remap for contrast balance.                                          |
+| **Levels** (`light.fx`)               | Black/white point remap for contrast balance, plus light intensity/spread control.     |
 | **Light Effects** (`light_effects.fx`) | God rays from the brightest light source (lens flare) plus a soft bloom glow.          |
 
 ## Performance HUD Addon
