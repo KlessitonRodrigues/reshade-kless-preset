@@ -33,6 +33,7 @@ This preset improves color, shadows, texture detail, and sharpness in supported 
 | **Unit Sharpen** (`qUINT_sharp.fx`)   | Better image clarity and texture details via depth-enhanced local contrast sharpening. |
 | **Levels** (`light.fx`)               | Black/white point remap for contrast balance, plus light intensity/spread control.     |
 | **Light Effects** (`light_effects.fx`) | God rays from the brightest light source (lens flare) plus a soft bloom glow.          |
+| **Raytraced Light** (`raytraced_light.fx`) | Screen-space ray-traced surface lighting, bounced light from bright areas and a smooth light gradient on object edges. |
 
 ## Performance HUD Addon
 
